@@ -1,0 +1,56 @@
+
+{
+  "business": {
+    "name": "Summit Heating & Cooling",
+    "city": "Denver",
+    "state": "Colorado",
+    "country": "United States",
+    "timezone": "America/Denver",
+    "phone": "+1-303-555-0148"
+  },
+  "business_hours": {
+    "monday": {"open": "08:00", "close": "18:00"},
+    "tuesday": {"open": "08:00", "close": "18:00"},
+    "wednesday": {"open": "08:00", "close": "18:00"},
+    "thursday": {"open": "08:00", "close": "18:00"},
+    "friday": {"open": "08:00", "close": "18:00"},
+    "saturday": {"open": "08:00", "close": "18:00"},
+    "sunday": null
+  },
+  "service_area": {
+    "zip_codes": [
+      "80202",
+      "80203",
+      "80204",
+      "80205",
+      "80206"
+    ]
+  },
+  "services": [
+    {
+      "id": "ac_repair",
+      "name": "Air conditioning repair",
+      "description": "Diagnosis and repair of air conditioning problems"
+    },
+    {
+      "id": "heating_repair",
+      "name": "Heating repair",
+      "description": "Diagnosis and repair of heating system problems"
+    },
+    {
+      "id": "maintenance",
+      "name": "HVAC maintenance",
+      "description": "Routine inspection and preventive maintenance"
+    },
+    {
+      "id": "installation",
+      "name": "HVAC installation",
+      "description": "Installation and replacement of heating and cooling systems"
+    }
+  ],
+  "policies": {
+    "emergency_service": true,
+    "free_consultation": true,
+    "pricing_note": "Final repair prices depend on diagnosis and customer approval."
+  }
+}
