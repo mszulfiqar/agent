@@ -72,7 +72,6 @@ def _build_appointment_values(
         "status": "confirmed",
         "calendar_status": "booked",
         "call_id": call_id,
-        "service_request_id": service_request_id,
         "appointment_type": appointment_type,
         "service_type": appointment_type,
         "job_type": appointment_type,
@@ -121,7 +120,6 @@ async def book_appointment(
     service_address: str,
     service_details: str = "",
     call_id: UUID | str | None = None,
-    service_request_id: UUID | str | None = None,
 ) -> dict[str, Any]:
     """Book a two-hour HVAC appointment and return its confirmed DB record."""
     allowed_types = {"repair", "maintenance_tune_up", "new_system_estimate"}
@@ -136,7 +134,6 @@ async def book_appointment(
     address_uuid = UUID(str(customer_address_id))
     technician_uuid = UUID(str(technician_id))
     call_uuid = UUID(str(call_id)) if call_id else None
-    request_uuid = UUID(str(service_request_id)) if service_request_id else None
 
     start = _slot_datetime(requested_date, slot_start)
     end = _slot_datetime(requested_date, slot_end)
@@ -156,7 +153,6 @@ async def book_appointment(
         event_id="preflight-event-id",
         appointment_type=appointment_type,
         call_id=call_uuid,
-        service_request_id=request_uuid,
         service_details=service_details,
     )
 
