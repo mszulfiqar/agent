@@ -113,8 +113,8 @@ COMPANY_CONFIG = {
         },
         "new_system_estimate": {
             "label": "New System Replacement / Installation Estimate",
-            "ai_bookable": False,
-            "scheduling_owner_handled": True,
+            "ai_bookable": True,
+            "duration_minutes": 120,
             "pricing_rule": "Estimate pricing has not been confirmed. Do not promise a free estimate or quote a fee.",
             "required_fields": [
                 "current_system_age", "replacement_reason", "home_approx_sqft",
@@ -124,21 +124,6 @@ COMPANY_CONFIG = {
                 "Collect system age, replacement reason, approximate home size, "
                 "service address, ZIP code, name, and callback number. Send the "
                 "request to the owner; do not book it directly."
-            ),
-        },
-        "warranty_callback": {
-            "label": "Previous Repair / Warranty Revisit",
-            "ai_bookable": False,
-            "scheduling_owner_handled": True,
-            "pricing_rule": "Do not promise warranty coverage or a waived diagnostic fee. The owner reviews the previous service.",
-            "required_fields": [
-                "previous_visit_date", "previous_service_description", "ongoing_symptom",
-                "full_name", "callback_phone", "street_address", "zip_code",
-            ],
-            "intake_guidance": (
-                "Acknowledge the issue, collect the previous visit date and service "
-                "details, and describe the ongoing symptom. The owner reviews the "
-                "prior service and decides coverage, fees, and scheduling."
             ),
         },
         "emergency": {
@@ -294,7 +279,7 @@ COMPANY_CONFIG = {
             "end": "20:00",
             "allowed_scenarios": ["repair"],
         },
-        "ai_bookable_scenarios": ["repair", "maintenance_tune_up"],
+        "ai_bookable_scenarios": ["repair", "maintenance_tune_up", "new_system_estimate"],
         "owner_approval_required": False,
         "calendar_rules": [
             "Check Google Calendar before offering a slot.",
