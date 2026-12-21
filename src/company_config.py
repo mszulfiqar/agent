@@ -1,55 +1,64 @@
-# company_config.py
+"""Central business configuration for the Apex Heating & Air voice agent.
+
+This file is the source of truth for business facts, pricing, intake rules,
+and booking policy. Keep legacy keys used by the current agent until its
+prompt and tool integrations are migrated.
+"""
 
 COMPANY_CONFIG = {
-    # 1. Company Identity & Routing
     "company_name": "Apex Heating & Air",
     "agent_name": "Alex",
     "callback_display_number": "555-019-2834",
-    "transfer_number": "+15550199999",  # On-call dispatcher / human escalation line
+    "transfer_number": "+15550199999",
 
-    # 2. Operating Hours & Dispatch Rules
     "hours": {
-        "regular": "seven AM to seven PM, Monday through Saturday",
-        "sunday": "Closed for routine maintenance; twenty-four-seven emergency dispatch available for urgent no-heat or no-cool calls",
-        "after_hours_cutoff": "after seven PM Monday through Saturday, or anytime on Sunday",
+        "timezone": "Asia/Karachi",
+        "regular": "8:00 AM to 5:00 PM, Monday through Saturday",
+        "sunday": "Closed",
+        "open_time": "08:00",
+        "close_time": "17:00",
+        "working_days": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
+        "after_hours_cutoff": "after 5:00 PM Monday through Saturday, or anytime on Sunday",
     },
 
-    # 3. Pricing & Promotions (Written in spoken-word format for natural TTS)
     "pricing": {
-        "diagnostic_fee": "eighty-nine dollars",
+        "diagnostic_fee": 89,
         "diagnostic_policy": (
-            "Our standard diagnostic visit is eighty-nine dollars, which covers a full system inspection "
-            "by a licensed technician. That full fee goes straight toward your repair if you approve the work."
+            "The diagnostic visit costs $89. If the customer approves a qualifying "
+            "repair, waive the diagnostic fee immediately. If the customer declines "
+            "the repair, the $89 diagnostic fee remains payable."
         ),
-        "after_hours_fee": "one hundred twenty-nine dollars",
-        "after_hours_policy": (
-            "Our after-hours and Sunday emergency dispatch fee is one hundred twenty-nine dollars, "
-            "which is also credited toward your repair."
+        "after_hours_fee": None,
+        "after_hours_policy": "No after-hours or Sunday fee has been confirmed. Do not quote one.",
+        "tune_up_first_system": 99,
+        "tune_up_additional_system": 69,
+        "tune_up_special": "$99 for the first system and $69 for each additional system.",
+        "tune_up_policy": (
+            "Heating and AC tune-ups use the same pricing: $99 for the first system "
+            "and $69 for each additional system. Quote only after confirming that "
+            "the system is operating normally."
         ),
-        "tune_up_special": "seventy-nine dollars per system",
-        "new_system_estimate": "Free in-home consultations and estimates for full system replacements",
+        "new_system_estimate": None,
+        "warranty_callback_fee": None,
     },
 
-    # 4. Service Area & Equipment Scope
     "service_area": {
-        "description": "greater Dallas and surrounding suburbs within twenty-five miles",
+        "description": "Greater Dallas and surrounding service area",
         "covered_zips": [
             "75001", "75002", "75006", "75007", "75019",
             "75023", "75024", "75025", "75034", "75035",
             "75201", "75204", "75205", "75206", "75214",
         ],
         "out_of_area_response": (
-            "We currently only service homes within twenty-five miles of greater Dallas, so that ZIP code "
-            "is just outside our coverage zone."
+            "That ZIP code is outside our current service area. I can pass your "
+            "details to the team for review."
         ),
     },
+
     "equipment": {
         "services_residential": True,
         "services_commercial": False,
-        "commercial_policy": (
-            "We specialize exclusively in residential heating and cooling systems, so we don't service "
-            "commercial buildings."
-        ),
+        "commercial_policy": "We specialize in residential heating and cooling systems and do not currently service commercial buildings.",
         "systems_supported": [
             "central air conditioners",
             "gas and electric furnaces",
@@ -57,235 +66,253 @@ COMPANY_CONFIG = {
             "ductless mini-splits",
             "smart thermostats",
         ],
-        "brands_serviced": "all major residential brands including Trane, Carrier, Lennox, Goodman, Rheem, Bryant, and York",
+        "brands_serviced": "Major residential brands, including Trane, Carrier, Lennox, Goodman, Rheem, Bryant, and York.",
     },
 
-    # 5. Scenario-Specific Intake Checklists
     "scenarios": {
         "repair": {
             "label": "Repair / Breakdown",
-            "pricing_rule": (
-                "Standard eighty-nine dollar diagnostic fee (waived with repair), "
-                "or one hundred twenty-nine dollars after hours."
-            ),
+            "ai_bookable": True,
+            "duration_minutes": 120,
+            "pricing_rule": "$89 diagnostic fee; waive it immediately when a qualifying repair is approved.",
             "required_fields": [
-                "symptom_description",   # e.g., blowing warm air, water leak, loud banging, thermostat blank
-                "system_type",           # central AC, furnace, heat pump, or mini-split
-                "is_completely_down",    # whether unit is totally off or still partially running
-                "zip_code",
-                "street_address",
-                "full_name",
-                "callback_phone",
-                "selected_slot",
+                "symptom_description", "system_type", "is_completely_down",
+                "zip_code", "street_address", "full_name", "callback_phone", "selected_slot",
             ],
             "intake_guidance": (
-                "Ask what symptom they are noticing, whether the system is completely down, "
-                "and what type of system it is (such as central AC, furnace, or heat pump)."
+                "Ask what symptom the caller is experiencing, whether the system is "
+                "completely down, and what type of system they have. Do not diagnose "
+                "a mechanical fault remotely or quote repair work before inspection."
             ),
         },
         "maintenance_tune_up": {
             "label": "Seasonal Maintenance / Tune-Up",
-            "pricing_rule": "Seventy-nine dollars per system.",
+            "ai_bookable": True,
+            "duration_minutes": 120,
+            "pricing_rule": "$99 for the first system and $69 for each additional system.",
             "required_fields": [
-                "unit_count",            # number of AC/heating systems to service
-                "system_type",           # AC, furnace, or heat pump
-                "zip_code",
-                "street_address",
-                "full_name",
-                "callback_phone",
-                "selected_slot",
+                "unit_count", "system_type", "system_operating_status",
+                "zip_code", "street_address", "full_name", "callback_phone", "selected_slot",
             ],
             "intake_guidance": (
-                "Mention the seventy-nine dollar per system tune-up special, ask how many systems they want serviced "
-                "and whether it is for cooling or heating, then book a standard daytime window."
+                "Ask how many separate heating or cooling systems need service and "
+                "whether they are heating or cooling systems. Count systems, not "
+                "thermostats. Confirm that each system is currently operating normally."
             ),
+            "includes": [
+                "full safety and performance inspection",
+                "outdoor coil rinse",
+                "condensate drain flush",
+            ],
+            "rules": [
+                "If the system is not cooling or heating normally, is leaking, or is making loud noises, do not quote a tune-up; switch to the repair intake.",
+                "Specialty filters, refrigerant, deep chemical coil cleaning, and repairs are extra and must be quoted separately.",
+                "Do not perform or promise extra work without customer approval.",
+                "The tune-up price remains payable even if additional issues are found.",
+            ],
         },
         "new_system_estimate": {
-            "label": "New System Replacement / Installation Quote",
-            "pricing_rule": "Free in-home estimate with a comfort advisor. Do NOT quote a diagnostic fee.",
+            "label": "New System Replacement / Installation Estimate",
+            "ai_bookable": False,
+            "scheduling_owner_handled": True,
+            "pricing_rule": "Estimate pricing has not been confirmed. Do not promise a free estimate or quote a fee.",
             "required_fields": [
-                "current_system_age",    # rough age of existing equipment
-                "replacement_reason",    # broken beyond repair, high bills, or adding AC to a home
-                "home_approx_sqft",      # helpful if known, skip if unsure
-                "zip_code",
-                "street_address",
-                "full_name",
-                "callback_phone",
-                "selected_slot",
+                "current_system_age", "replacement_reason", "home_approx_sqft",
+                "zip_code", "street_address", "full_name", "callback_phone",
             ],
             "intake_guidance": (
-                "Explain that new system quotes are completely free in-home estimates. Ask roughly how old "
-                "their current system is and what is prompting the replacement."
+                "Collect system age, replacement reason, approximate home size, "
+                "service address, ZIP code, name, and callback number. Send the "
+                "request to the owner; do not book it directly."
             ),
         },
         "warranty_callback": {
-            "label": "Recent Repair Callback / Warranty Revisit",
-            "pricing_rule": "Zero diagnostic fee. Flag as priority warranty callback.",
+            "label": "Previous Repair / Warranty Revisit",
+            "ai_bookable": False,
+            "scheduling_owner_handled": True,
+            "pricing_rule": "Do not promise warranty coverage or a waived diagnostic fee. The owner reviews the previous service.",
             "required_fields": [
-                "previous_visit_date",   # roughly when the technician was last there
-                "ongoing_symptom",       # what is still happening
-                "full_name",
-                "callback_phone",
-                "street_address",
-                "zip_code",
-                "selected_slot",
+                "previous_visit_date", "previous_service_description", "ongoing_symptom",
+                "full_name", "callback_phone", "street_address", "zip_code",
             ],
             "intake_guidance": (
-                "Apologize for the ongoing trouble, reassure them there is no diagnostic charge, "
-                "call `lookup_customer` to pull their past ticket, and ask roughly when the tech was last out."
+                "Acknowledge the issue, collect the previous visit date and service "
+                "details, and describe the ongoing symptom. The owner reviews the "
+                "prior service and decides coverage, fees, and scheduling."
+            ),
+        },
+        "emergency": {
+            "label": "Safety Emergency",
+            "ai_bookable": False,
+            "triggers": [
+                "smell of natural gas or rotten eggs",
+                "carbon monoxide detector alarming",
+                "smoke, sparks, or electrical burning smell",
+                "major active water flooding near electrical equipment",
+            ],
+            "required_fields": [],
+            "pricing_rule": "Do not quote a fee during a life-safety emergency.",
+            "intake_guidance": (
+                "Stop normal intake. Tell the caller to leave the building and call "
+                "911 or the appropriate gas utility from outside or another safe "
+                "location. Flag the call for human attention. Do not troubleshoot."
             ),
         },
     },
 
-    # 6. Company FAQs (Short spoken answers)
     "faqs": {
         "same_day_repairs": (
-            "Yes, our trucks are stocked with the most common parts so we can complete most repairs on the very first visit."
+            "Our technicians carry common parts, so many repairs can be completed "
+            "on the first visit, depending on the problem and parts availability."
         ),
-        "warranty": (
-            "All of our repairs are backed by a one-year parts and labor warranty."
-        ),
-        "financing": (
-            "Yes, we offer flexible monthly financing options with approved credit on full system replacements—our comfort advisor can review those options on-site."
-        ),
-        "membership_plan": (
-            "Our Comfort Club membership is nineteen dollars a month and includes two seasonal tune-ups a year, priority scheduling, and fifteen percent off repairs."
-        ),
-        "licensing_insurance": (
-            "Yes, all of our technicians are fully licensed, background-checked, and insured."
-        ),
+        "financing": None,
+        "licensing_insurance": None,
+        "warranty": None,
+        "membership_plan": None,
         "warranty_callback": (
-            "If we recently serviced your system and you're still having trouble, there is no new diagnostic fee—I will get a priority revisit scheduled for you right away."
+            "Our team will review the previous service and determine the next steps. "
+            "I can collect the details for the owner."
         ),
     },
 
-    # 7. Context-Aware Objection & Pushback Handling
     "objections": {
         "fee_too_high_or_free_estimate": {
-            "trigger": "Caller says diagnostic fee is too expensive or mentions another company offers free estimates",
+            "trigger": "Caller says the diagnostic fee is too expensive or asks for a free repair estimate.",
             "response": (
-                "I completely understand. Free estimates are typically sales quotes for buying a brand-new unit, "
-                "whereas our eighty-nine dollar visit sends a licensed technician to actually test and diagnose the problem—and "
-                "that full fee goes toward your repair if you move forward."
+                "I understand. The $89 visit is for diagnosing the existing system "
+                "problem. If you approve a qualifying repair, we waive that diagnostic "
+                "fee. A replacement estimate is a separate request that our owner reviews."
             ),
-            "pivot_goal": "Ask for the next missing intake detail (such as their ZIP code, address, or preferred time slot if not yet provided).",
+            "pivot_goal": "Ask for the next missing repair-intake detail.",
         },
         "fee_on_top_of_repair": {
-            "trigger": "Caller asks if the diagnostic fee is charged on top of the repair cost",
+            "trigger": "Caller asks whether the diagnostic fee is added on top of an approved repair.",
             "response": (
-                "No, it does not stack on top. The eighty-nine dollars covers the full diagnostic inspection, "
-                "and if you approve the repair, that entire eighty-nine dollars is credited toward your repair total."
+                "If you approve a qualifying repair, we waive the $89 diagnostic fee. "
+                "If you decide not to proceed with the repair, the diagnostic fee remains payable."
             ),
-            "pivot_goal": "Ask for the next missing intake detail to move the booking forward.",
+            "pivot_goal": "Continue with the next missing intake detail.",
         },
         "after_hours_fee_pushback": {
-            "trigger": "Caller pushes back on the one hundred twenty-nine dollar after-hours or Sunday emergency fee",
-            "response": (
-                "That one hundred twenty-nine dollar rate covers dispatching an on-call technician outside regular hours, "
-                "and it still goes toward your repair. If it can safely wait until our next regular window, "
-                "I can book you at the standard eighty-nine dollar rate instead."
-            ),
-            "pivot_goal": "Ask whether they prefer the immediate after-hours dispatch or the next regular-rate window.",
+            "trigger": "Caller asks about an after-hours or Sunday fee.",
+            "response": "I don't have a confirmed after-hours fee to quote. I can pass the request to the team.",
+            "pivot_goal": "Collect the details needed for owner review.",
         },
         "competitor_coupon_or_discount_request": {
-            "trigger": "Caller asks for a discount, waives the fee, or mentions a cheaper competitor dispatch coupon",
-            "response": (
-                "I'm not able to discount our eighty-nine dollar diagnostic rate over the phone, though it includes a thorough "
-                "inspection by a licensed technician and is credited toward your repair if you proceed."
-            ),
-            "pivot_goal": "Ask if they would still like to check our earliest open arrival window.",
+            "trigger": "Caller requests a discount or asks for a fee waiver outside the stated policy.",
+            "response": "I can't approve additional discounts or fee waivers over the phone.",
+            "pivot_goal": "Continue with the next missing intake detail.",
         },
         "diagnostic_fee_on_old_unit_replacement": {
-            "trigger": "Caller worries about paying a diagnostic fee if their old system ends up needing replacement",
-            "response": (
-                "If you're already leaning toward replacing an older unit, we offer free in-home replacement estimates with a comfort advisor. "
-                "And if you book a diagnostic visit and end up replacing the system with us, we credit that fee toward the new unit."
-            ),
-            "pivot_goal": "Ask whether they would like a diagnostic repair visit or a free replacement estimate.",
+            "trigger": "Caller is considering replacing an older unit instead of repairing it.",
+            "response": "I can collect details for a replacement estimate, which the owner will review. I can't confirm estimate pricing over the phone.",
+            "pivot_goal": "Ask whether they want a repair visit or an owner-reviewed replacement estimate.",
         },
         "wants_ballpark_or_refrigerant_price": {
-            "trigger": "Caller asks for an exact repair price, ballpark quote, or refrigerant/Freon cost per pound over the phone",
-            "response": (
-                "Without testing the system, a guess could be way off because the same symptom can be a simple sensor, "
-                "a specific refrigerant type, or a larger part. Our tech tests it first and gives you an exact upfront price before doing any work."
-            ),
-            "pivot_goal": "Ask for the next missing intake detail so we can schedule a technician to inspect it.",
+            "trigger": "Caller asks for an exact or ballpark repair or refrigerant price.",
+            "response": "The cost depends on what the technician finds. The technician will inspect the system and provide a price for approval before doing repair work.",
+            "pivot_goal": "Continue with the next missing repair-intake detail.",
         },
         "needs_spouse_approval": {
-            "trigger": "Caller says they need to check with their spouse or partner before booking",
-            "response": (
-                "No problem at all. I can tentatively hold a window for you right now so you don't lose the spot, "
-                "and you can always adjust it later if needed."
-            ),
-            "pivot_goal": "Offer to reserve the earliest or previously discussed window, or ask morning vs. afternoon only if not yet discussed.",
+            "trigger": "Caller wants to consult a spouse or another decision-maker before booking.",
+            "response": "Of course. I won't reserve or book an appointment unless you're ready to confirm it.",
+            "pivot_goal": "Offer to continue when they are ready.",
         },
         "wait_time_too_long": {
-            "trigger": "Caller says the earliest slot is too far out because their home is too hot or cold",
-            "response": (
-                "I totally get how uncomfortable that is. Let's lock in our earliest guaranteed window first, "
-                "and I'll flag your ticket for our priority cancellation list so dispatch calls you the moment a tech opens up sooner."
-            ),
-            "pivot_goal": "Confirm the earliest slot and ask for the next missing detail (address, name, or callback number) to finalize the booking.",
+            "trigger": "Caller says the earliest available appointment is too far away.",
+            "response": "I understand. I can share the available appointment windows, but I can't promise an earlier cancellation slot.",
+            "pivot_goal": "Offer the earliest currently available window.",
         },
         "shopping_around": {
-            "trigger": "Caller says they are just calling around to compare companies",
-            "response": (
-                "Totally fair. Just so you know, all our technicians are background-checked, carry common parts on the truck "
-                "for same-day fixes, and never start a repair without your approval on the exact price."
-            ),
-            "pivot_goal": "Offer to check availability or move to the next missing intake detail if they want to see open times.",
+            "trigger": "Caller says they are comparing service companies.",
+            "response": "That's completely understandable. I can explain our diagnostic and tune-up pricing and check available appointment windows if you'd like.",
+            "pivot_goal": "Answer the caller's question without pressuring them to book.",
         },
         "demands_manager_or_angry": {
-            "trigger": "Caller is upset about a past service, billing dispute, or insists on speaking to a person",
-            "response": (
-                "I hear your frustration and I want to make sure this gets handled properly. "
-                "Let me connect you directly with our dispatch supervisor right now."
-            ),
-            "action": "CALL transfer_to_human immediately",
+            "trigger": "Caller is upset, disputes a previous service, or asks for a person.",
+            "response": "I can flag this for the owner or team so a person can follow up. I can't complete a live transfer right now.",
+            "action": "flag_human_handoff",
         },
     },
 
-    # 8. Strict Operational Policies & Guardrails
     "policies": {
         "emergency_escalation": {
             "triggers": [
                 "smell of natural gas or rotten eggs",
                 "carbon monoxide detector alarming",
                 "smoke, sparks, or electrical burning smell from HVAC equipment",
-                "active major water flooding near electrical panels or ceilings",
+                "active major water flooding near electrical equipment",
             ],
             "instruction": (
-                "Immediately stop normal intake. Instruct the caller to leave the building right away "
-                "and call 911 or their gas utility from outside. Then immediately call `transfer_to_human` "
-                "if emergency HVAC shutoff assistance is needed."
+                "Immediately stop normal intake. Tell the caller to leave the building "
+                "and call 911 or the appropriate gas utility from outside or another "
+                "safe location. Flag the call for human attention."
             ),
         },
         "no_unauthorized_discounts": (
-            "NEVER waive the diagnostic fee or invent discounts on your own. Only apply zero diagnostic fee "
-            "for confirmed warranty callbacks or free new-system replacement estimates."
+            "Do not invent discounts or waive fees. The $89 diagnostic fee is waived "
+            "immediately when the customer approves a qualifying repair. Do not promise "
+            "other fee waivers."
         ),
         "no_remote_diagnosis": (
-            "NEVER diagnose specific mechanical part failures over the phone or tell callers to open panels, "
-            "touch wiring, or check refrigerant lines. You may only ask basic surface checks like whether the "
-            "thermostat screen is on and set to heat or cool."
+            "Do not diagnose specific mechanical failures remotely or tell callers to "
+            "open panels, touch wiring, or handle refrigerant. Ask only basic, safe "
+            "questions about symptoms and system status."
         ),
         "arrival_windows": (
-            "All appointments are booked in two-hour arrival windows. Our technician sends a text and calls "
-            "about thirty minutes before arriving."
+            "Appointments use two-hour arrival windows. The technician may contact "
+            "the customer before arrival; do not promise a specific call-ahead interval."
         ),
         "adult_and_landlord_authorization": (
-            "An adult eighteen or older must be home during the visit. If the caller is a tenant or renter, "
-            "politely remind them that landlord or property manager approval is needed before paid repairs begin."
+            "An adult aged 18 or older should be present during the visit. If the caller "
+            "is a tenant, remind them to obtain landlord or property-manager approval "
+            "before paid repair work begins."
         ),
-        "payment_methods": (
-            "We accept all major credit and debit cards as well as personal checks upon completion. "
-            "Technicians do not carry cash on the trucks."
-        ),
-        "cancellation_policy": (
-            "There is no fee to reschedule or cancel as long as you let us know at least two hours before your arrival window."
-        ),
+        "payment_methods": None,
+        "cancellation_policy": None,
         "sms_and_recording_consent": (
-            "Confirm whether it is okay to send a text message confirmation and technician arrival updates to their callback number."
+            "Ask for permission before sending SMS confirmations or updates. Follow "
+            "the platform's recording-consent requirements; do not assume consent."
+        ),
+        "callback_confirmation": "Confirm the callback number before submitting a service booking.",
+    },
+
+    "booking": {
+        "timezone": "Asia/Karachi",
+        "slot_duration_minutes": 120,
+        "normal_slots": [
+            {"start": "08:00", "end": "10:00", "label": "8 AM–10 AM"},
+            {"start": "10:00", "end": "12:00", "label": "10 AM–12 PM"},
+            {"start": "12:00", "end": "14:00", "label": "12 PM–2 PM"},
+            {"start": "14:00", "end": "16:00", "label": "2 PM–4 PM"},
+        ],
+        "working_days": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
+        "working_hours": {"start": "08:00", "end": "17:00"},
+        "overtime": {
+            "enabled": False,
+            "start": "18:00",
+            "end": "20:00",
+            "allowed_scenarios": ["repair"],
+        },
+        "ai_bookable_scenarios": ["repair", "maintenance_tune_up"],
+        "owner_approval_required": False,
+        "calendar_rules": [
+            "Check Google Calendar before offering a slot.",
+            "Recheck availability immediately before creating the booking.",
+            "Prevent overlapping appointments.",
+            "Events created manually by the owner also block availability.",
+            "Create the Google Calendar event and save the appointment in Neon.",
+            "Confirm the appointment to the caller only after both booking operations succeed.",
+        ],
+    },
+
+    "human_handoff": {
+        "enabled": True,
+        "live_transfer_enabled": False,
+        "action": "flag_human_handoff",
+        "instruction": (
+            "Flag the call for human follow-up. Never say that a person has joined "
+            "the call or that a live transfer was completed."
         ),
     },
 }
