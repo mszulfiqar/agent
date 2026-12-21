@@ -1,8 +1,8 @@
 import logging
 from typing import Literal
-from livekit.plugins import openai
+
 from dotenv import load_dotenv
-from livekit.plugins import deepgram
+from livekit.plugins import deepgram, openai
 
 from livekit.agents import (
     Agent,
@@ -15,16 +15,12 @@ from livekit.agents import (
     inference,
 )
 
-from livekit.plugins import ai_coustics
-
+from prompts import build_session_instructions
 from tools import (
-    get_business_info as get_business_info_impl,
     check_service_area as check_service_area_impl,
     flag_human_handoff as flag_human_handoff_impl,
+    get_business_info as get_business_info_impl,
 )
-
-from mcp_client import build_n8n_mcp_toolset
-from prompts import build_session_instructions
 
 load_dotenv(".env.local")
 
@@ -35,6 +31,8 @@ server = AgentServer()
 
 
 class HVACAgent(Agent):
+    """Apex Heating & Air voice agent and its currently available tools."""
+
     def __init__(self, instructions: str):
         super().__init__(
             instructions=instructions,
@@ -50,7 +48,7 @@ class HVACAgent(Agent):
         self,
         context: RunContext,
     ) -> str:
-        """Get company information, business hours, pricing, service area, and supported equipment."""
+        """Get confirmed company information, business hours, pricing, and supported equipment."""
 
         return get_business_info_impl()
 
@@ -75,7 +73,7 @@ class HVACAgent(Agent):
             "emergency",
         ] = "general_dispatcher",
     ) -> str:
-        """Flag a situation requiring human or technician follow-up. Does not transfer the call."""
+        """Flag a situation requiring human follow-up. This does not transfer the call."""
 
         return flag_human_handoff_impl(
             reason=reason,
@@ -91,21 +89,8 @@ async def entrypoint(ctx: JobContext):
         "room": ctx.room.name,
     }
 
-    # Build the agent instructions from prompts.py.
     instructions = build_session_instructions()
 
-    # Build the single n8n MCP toolset.
-    n8n_toolset = build_n8n_mcp_toolset()
-
-    session_tools = []
-
-    if n8n_toolset is not None:
-        session_tools.append(n8n_toolset)
-        logger.info("n8n MCP toolset attached to the session.")
-    else:
-        logger.warning("n8n MCP integration is disabled.")
-
-    # Configure the voice pipeline.
     session = AgentSession(
         stt=deepgram.STT(
             model="nova-3",
@@ -116,16 +101,12 @@ async def entrypoint(ctx: JobContext):
             model="fishaudio/s2.1-pro",
             voice="fa4c9eb3dccc4806b382b40d61c6b10a",
         ),
-        # vad=ai_coustics.vad(),
-        tools=session_tools,
         user_away_timeout=10.0,
         preemptive_generation=True,
-        turn_detection=inference.TurnDetection()
+        turn_detection=inference.TurnDetection(),
     )
 
-    agent = HVACAgent(
-        instructions=instructions,
-    )
+    agent = HVACAgent(instructions=instructions)
 
     await session.start(
         agent=agent,
