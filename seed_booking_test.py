@@ -16,8 +16,8 @@ from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from availability import get_available_slots
-from customers import add_customer_address, create_customer, get_customer_addresses
-from database import close_db_pool, fetch_one
+from src.customers import add_customer_address, create_customer, get_customer_addresses
+from src.database import close_db_pool, fetch_one
 
 TEST_PHONE = "+1-555-010-0199"
 TEST_ADDRESS_LABEL = "AI BOOKING TEST"
