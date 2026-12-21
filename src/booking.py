@@ -58,7 +58,7 @@ def _build_appointment_values(
     event_id: str,
     appointment_type: str,
     call_id: UUID | None,
-    service_request_id: UUID | None,
+    service_details: str,
 ) -> dict[str, Any]:
     values: dict[str, Any] = {}
     known_values: dict[str, Any] = {
@@ -76,6 +76,7 @@ def _build_appointment_values(
         "appointment_type": appointment_type,
         "service_type": appointment_type,
         "job_type": appointment_type,
+        "service_details": service_details.strip(),
     }
     for name, value in known_values.items():
         if name in columns and value is not None:
@@ -156,6 +157,7 @@ async def book_appointment(
         appointment_type=appointment_type,
         call_id=call_uuid,
         service_request_id=request_uuid,
+        service_details=service_details,
     )
 
     availability = check_slot_availability(
@@ -196,15 +198,23 @@ async def book_appointment(
         appointment_type=appointment_type,
         call_id=call_uuid,
         service_request_id=request_uuid,
+        service_details=service_details,
     )
 
     column_names = list(values)
     quoted_columns = ", ".join(_quote_identifier(name) for name in column_names)
-    placeholders = ", ".join("$" + str(index) for index in range(1, len(column_names) + 1))
+    enum_types = {"status": "appointment_status", "calendar_status": "calendar_booking_status"}
+    placeholders = []
+    for index, name in enumerate(column_names, start=1):
+        placeholder = f"${index}"
+        enum_type = enum_types.get(name)
+        if enum_type and columns[name]["udt_name"] == enum_type:
+            placeholder += f"::{_quote_identifier(APPOINTMENTS_SCHEMA)}.{_quote_identifier(enum_type)}"
+        placeholders.append(placeholder)
     query = (
         f"INSERT INTO {_quote_identifier(APPOINTMENTS_SCHEMA)}."
         f"{_quote_identifier(APPOINTMENTS_TABLE)} ({quoted_columns}) "
-        f"VALUES ({placeholders}) RETURNING *"
+        f"VALUES ({', '.join(placeholders)}) RETURNING *"
     )
 
     try:
@@ -216,7 +226,7 @@ async def book_appointment(
     except Exception as database_error:
         try:
             delete_calendar_event(calendar_id, event_id)
-        except CalendarEventError as cleanup_error:
+        except Exception as cleanup_error:
             raise BookingError(
                 "The Neon appointment save failed and Google Calendar event cleanup "
                 f"also failed. Calendar event ID: {event_id}. Database error: "
