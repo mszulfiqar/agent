@@ -38,18 +38,9 @@ class HVACAgent(Agent):
     """Apex Heating & Air voice agent with Neon and Google Calendar tools."""
 
     def __init__(self, instructions: str):
-        super().__init__(
-            instructions=instructions,
-            tools=[
-                self.get_business_info,
-                self.check_service_area,
-                self.lookup_customer,
-                self.create_or_update_customer,
-                self.check_availability,
-                self.book_customer_appointment,
-                self.flag_human_handoff,
-            ],
-        )
+        # Decorated methods on this Agent subclass are registered automatically.
+        # Passing them again in tools= would register each tool twice.
+        super().__init__(instructions=instructions)
 
     @function_tool()
     async def get_business_info(self, context: RunContext) -> str:
