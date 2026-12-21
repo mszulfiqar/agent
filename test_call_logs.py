@@ -10,6 +10,7 @@ Creates one completed test call log and leaves it in Neon for inspection.
 from __future__ import annotations
 
 import asyncio
+import json
 
 from src.call_logs import (
     create_call_log,
@@ -88,6 +89,10 @@ async def main() -> None:
         if saved is None:
             raise RuntimeError("Call log was not found after saving.")
 
+        metadata = saved["metadata"]
+        if isinstance(metadata, str):
+            metadata = json.loads(metadata)
+
         checks = {
             "customer linked": saved["customer_id"] == customer["id"],
             "call completed": saved["call_status"] == "completed",
@@ -95,12 +100,12 @@ async def main() -> None:
             "handoff flagged": saved["human_handoff_requested"] is True,
             "handoff reason saved": bool(saved["handoff_reason"]),
             "end time saved": saved["ended_at"] is not None,
-            "test metadata saved": saved["metadata"].get("test_verified") is True,
+            "test metadata saved": metadata.get("test_verified") is True,
         }
 
         print("\nVerification:")
         for label, passed in checks.items():
-            print(f"  {"PASS" if passed else "FAIL"}: {label}")
+            print(f"  {'PASS' if passed else 'FAIL'}: {label}")
 
         if not all(checks.values()):
             raise RuntimeError("One or more call log verification checks failed.")
