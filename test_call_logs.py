@@ -1,7 +1,7 @@
 """Test call logging against Neon using the dedicated seed customer.
 
 Run from the repository root:
-    $env:PYTHONPATH = "src"
+    $env:PYTHONPATH = "."
     uv run python test_call_logs.py
 
 Creates one completed test call log and leaves it in Neon for inspection.
@@ -11,13 +11,13 @@ from __future__ import annotations
 
 import asyncio
 
-from call_logs import (
+from src.call_logs import (
     create_call_log,
     finish_call_log,
     flag_call_handoff,
     update_call_customer,
 )
-from database import close_db_pool, fetch_one
+from src.database import close_db_pool, fetch_one
 
 TEST_PHONE = "+1-555-010-0199"
 
@@ -100,7 +100,7 @@ async def main() -> None:
 
         print("\nVerification:")
         for label, passed in checks.items():
-            print(f"  {'PASS' if passed else 'FAIL'}: {label}")
+            print(f"  {"PASS" if passed else "FAIL"}: {label}")
 
         if not all(checks.values()):
             raise RuntimeError("One or more call log verification checks failed.")
