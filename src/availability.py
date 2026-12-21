@@ -13,7 +13,7 @@ import os
 import urllib.error
 import urllib.parse
 import urllib.request
-from datetime import date, datetime, time, timedelta
+from datetime import date, datetime, time
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -148,7 +148,9 @@ def _configured_slots() -> tuple[tuple[str, str], ...]:
     return tuple(slots)
 
 
-def _parse_slot_day(requested_date: date | str, start: str, end: str) -> tuple[datetime, datetime]:
+def _parse_slot_day(
+    requested_date: date | str, start: str, end: str
+) -> tuple[datetime, datetime]:
     try:
         day = (
             requested_date
@@ -216,7 +218,10 @@ def _overlaps(
     end: datetime,
     busy_periods: list[tuple[datetime, datetime]],
 ) -> bool:
-    return any(start < busy_end and end > busy_start for busy_start, busy_end in busy_periods)
+    return any(
+        start < busy_end and end > busy_start
+        for busy_start, busy_end in busy_periods
+    )
 
 
 def get_available_slots(
@@ -239,8 +244,10 @@ def get_available_slots(
     if not _is_working_day(day):
         return []
 
-    slots = _configured_slots()
-    intervals = [_parse_slot_day(day, start, end) for start, end in slots]
+    intervals = [
+        _parse_slot_day(day, start, end)
+        for start, end in _configured_slots()
+    ]
     now = datetime.now(LOCAL_TZ)
     future_intervals = [(start, end) for start, end in intervals if end > now]
     if not future_intervals:
@@ -290,8 +297,7 @@ def check_slot_availability(
             "date": start.date().isoformat(),
         }
 
-    configured = _configured_slots()
-    if (slot_start, slot_end) not in configured:
+    if (slot_start, slot_end) not in _configured_slots():
         return {
             "available": False,
             "reason": "That is not one of the configured appointment windows.",
@@ -305,7 +311,11 @@ def check_slot_availability(
         "date": start.date().isoformat(),
         "start": start.isoformat(),
         "end": end.isoformat(),
-        "reason": None if available else "The technician's calendar is busy during this window.",
+        "reason": (
+            None
+            if available
+            else "The technician's calendar is busy during this window."
+        ),
     }
 
 
