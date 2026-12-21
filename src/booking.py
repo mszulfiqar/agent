@@ -193,7 +193,6 @@ async def book_appointment(
         event_id=event_id,
         appointment_type=appointment_type,
         call_id=call_uuid,
-        service_request_id=request_uuid,
         service_details=service_details,
     )
 
